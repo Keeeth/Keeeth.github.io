@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Systemic Routes | Destinations</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- Site Header -->
+  <header class="site-header">
+    <div class="logo-area">
+      <span class="icon">✈️</span>
+      <div>
+        <h1>Systemic Routes</h1>
+        <p class="tagline">Follow Your Bliss • High-Resolution Exploration</p>
+      </div>
+    </div>
+      <nav class="main-nav">
+    <a href="index.html" class="nav-link">Home</a>
+    <a href="destinations.html" class="nav-link active">Destinations</a>
+    <a href="about.html" class="nav-link">About Us</a>
+    <a href="contact.html" class="nav-link">Contact</a>
+  </nav>
+
+  </header>
+
+  <!-- Navigation / Filter Bar with '#' in hrefs -->
+  <div class="filter-container">
+    <a href="#all" class="filter-btn active" data-filter="all">All Destinations</a>
+    <a href="#adult" class="filter-btn" data-filter="adult">#AdultTravel</a>
+    <a href="#family" class="filter-btn" data-filter="family">#Family</a>
+    <a href="#outdoors" class="filter-btn" data-filter="outdoors">#Outdoors</a>
+  </div>
+
+  <!-- Single Main Content Wrapper -->
+  <main class="container" id="all">
+
+    <!-- Section 1: Adult Travel -->
+    <section class="category-section" id="adult">
+      <h2 class="category-title">Adult Urban Destinations</h2>
+
+      <!-- Paris -->
+      <article class="grid-card" data-category="adult outdoors">
+        <div class="card-image">
+          <img src="https://images.pexels.com/photos/29731407/pexels-photo-29731407.jpeg?auto=format&fit=crop&w=800&q=80" alt="Eiffel Tower Paris">
+        </div>
+        <div class="card-content">
+          <span class="card-tag">#AdultTravel</span>
+          <h2>Paris: Architectural Logic & Evening Culture</h2>
+          <p>
+            Paris operates as an intricate network of culinary art, historic design, and walkable boulevard frameworks. From quiet bistro seating along the Seine to world-class gallery corridors, the city offers an ideal setting for high-end dining and late-night city exploration.
+          </p>
+        </div>
+      </article>
+
+      <!-- Salzburg -->
+      <article class="grid-card reverse" data-category="adult outdoors">
+        <div class="card-content">
+          <span class="card-tag">#AdultTravel</span>
+          <h2>Salzburg: Classical Roots & Alpine Topography</h2>
+          <p>
+            Nestled against the Eastern Alps, Salzburg seamlessly bridges baroque architectural design with mountain landscapes. Famous for its musical heritage and fortress views, it serves as a refined destination for historic walking tours, concert venues, and regional dining.
+          </p>
+        </div>
+        <div class="card-image">
+          <img src="https://images.pexels.com/photos/35540913/pexels-photo-35540913.jpeg?auto=format&fit=crop&w=800&q=80" alt="Salzburg Skyline">
+        </div>
+      </article>
+    </section>
+
+    <!-- Section 2: Family & Outdoors -->
+    <section class="category-section" id="family">
+      <h2 class="category-title" id="outdoors">Family Expeditions & Parks</h2>
+
+      <!-- Snake River -->
+      <article class="grid-card" data-category="family outdoors">
+        <div class="card-image">
+          <img src="https://images.unsplash.com/photo-1530866495561-507c9faab2ed?auto=format&fit=crop&w=800&q=80" alt="Whitewater Rafting">
+        </div>
+        <div class="card-content">
+          <span class="card-tag">#Family #Outdoors</span>
+          <h2>Snake River: High-Velocity River Dynamics</h2>
+          <p>
+            Carving through Jackson Hole, Wyoming, the Snake River delivers Class III–IV whitewater rapids alongside scenic canyon vistas. It offers an ideal balance of adrenaline and wilderness access for group and family rafting trips.
+          </p>
+        </div>
+      </article>
+
+      <!-- Cedar Point -->
+      <article class="grid-card reverse" data-category="family">
+        <div class="card-content">
+          <span class="card-tag">#Family</span>
+          <h2>Cedar Point: Peak Coaster Engineering</h2>
+          <p>
+            Situated on a Lake Erie peninsula, Cedar Point stands as a high-thrill destination featuring a vast collection of world-record roller coasters, family ride zones, and water park attractions designed for all age groups.
+          </p>
+        </div>
+        <div class="card-image">
+          <img src="https://images.unsplash.com/photo-1513889961551-628c1e5e2ee9?auto=format&fit=crop&w=800&q=80" alt="Roller Coaster Theme Park">
+        </div>
+      </article>
+    </section>
+
+  </main>
+
+</body>
+</html>
