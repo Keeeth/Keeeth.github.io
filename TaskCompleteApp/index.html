@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TaskComplete</title>
+
+  <!-- iOS & PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TaskComplete" />
+  <meta name="theme-color" content="#09090b" />
+
+  <!-- Inline App Icon (SVG data URI for quick iOS/desktop shortcut preview) -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%2309090b'/><circle cx='90' cy='90' r='58' fill='%2310b981' fill-opacity='0.15' stroke='%2310b981' stroke-width='8'/><path d='M62 92l18 18 38-42' fill='none' stroke='%2334d399' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Respect iPhone notch / Dynamic Island safe areas */
+    .safe-top {
+      padding-top: max(1.25rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+
+    /* Smooth toast animation */
+    @keyframes slideUpFade {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Subtle row pop when toggled */
+    @keyframes popPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(0.985); }
+      100% { transform: scale(1); }
+    }
+    .pulse-once {
+      animation: popPulse 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Main App Container -->
+  <div class="mx-auto flex min-h-screen w-full max-w-4xl flex-col px-4 safe-top safe-bottom sm:px-6 lg:px-8">
+
+    <!-- Header -->
+    <header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-3.5">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-500/30">
+          <svg class="h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white sm:text-2xl">TaskComplete</h1>
+          <p class="text-sm text-zinc-400">Ready to knock things out, Keith</p>
+        </div>
+      </div>
+
+      <button
+        id="openInstallModalBtn"
+        type="button"
+        class="inline-flex w-fit items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/90 px-3.5 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white active:scale-95"
+      >
+        <svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+        Install on iPhone &amp; Desktop
+      </button>
+    </header>
+
+    <!-- Summary Metrics Bar -->
+    <section class="mb-6 grid grid-cols-3 gap-3 sm:gap-4" aria-label="Task summary">
+      <div class="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-3.5 sm:p-4">
+        <p class="text-xs font-medium uppercase tracking-wider text-zinc-400">Total</p>
+        <p id="statTotal" class="mt-1 text-2xl font-bold tabular-nums text-white">0</p>
+      </div>
+      <div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 sm:p-4">
+        <p class="text-xs font-medium uppercase tracking-wider text-emerald-400/90">Completed</p>
+        <p id="statCompleted" class="mt-1 text-2xl font-bold tabular-nums text-emerald-400">0</p>
+      </div>
+      <div class="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-3.5 sm:p-4">
+        <p class="text-xs font-medium uppercase tracking-wider text-amber-400/90">Pending</p>
+        <p id="statPending" class="mt-1 text-2xl font-bold tabular-nums text-amber-400">0</p>
+      </div>
+    </section>
+
+    <!-- Add New Task Form (Menu Option 1) -->
+    <section class="mb-6 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 shadow-lg shadow-black/30 sm:p-5">
+      <form id="addTaskForm" class="flex flex-col gap-4">
+        <div>
+          <label for="taskInput" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Add New Task
+          </label>
+          <input
+            id="taskInput"
+            type="text"
+            required
+            maxlength="140"
+            placeholder="e.g., 2 job applications"
+            class="w-full rounded-xl border border-zinc-700/80 bg-zinc-950 px-4 py-3 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-base"
+          />
+        </div>
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <!-- Status Selector (Green = Completed, Amber = Pending) -->
+          <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center" role="radiogroup" aria-label="Task status">
+            <button
+              type="button"
+              id="statusCompletedBtn"
+              data-status="Completed"
+              class="status-select-btn flex items-center justify-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-4 py-2.5 text-sm font-medium text-emerald-300 transition active:scale-95"
+              aria-pressed="true"
+            >
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              Completed
+            </button>
+            <button
+              type="button"
+              id="statusPendingBtn"
+              data-status="Pending"
+              class="status-select-btn flex items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-2.5 text-sm font-medium text-zinc-400 transition hover:border-amber-500/30 hover:text-amber-300 active:scale-95"
+              aria-pressed="false"
+            >
+              <span class="h-2 w-2 rounded-full bg-amber-400/60"></span>
+              Pending
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.98] sm:w-auto"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Task
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Historical Task Log (Menu Option 2 & 4) -->
+    <section class="flex-1 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 sm:p-5">
+      <!-- Filters & Utility Controls -->
+      <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <!-- Filter Pills -->
+        <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter tasks">
+          <button
+            type="button"
+            data-filter="All"
+            class="filter-pill rounded-xl bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition"
+          >
+            All <span id="pillCountAll" class="ml-1 opacity-75">0</span>
+          </button>
+          <button
+            type="button"
+            data-filter="Pending"
+            class="filter-pill rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-1.5 text-xs font-semibold text-zinc-400 transition hover:border-amber-500/30 hover:text-amber-300"
+          >
+            Pending <span id="pillCountPending" class="ml-1 opacity-75">0</span>
+          </button>
+          <button
+            type="button"
+            data-filter="Completed"
+            class="filter-pill rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-1.5 text-xs font-semibold text-zinc-400 transition hover:border-emerald-500/30 hover:text-emerald-300"
+          >
+            Completed <span id="pillCountCompleted" class="ml-1 opacity-75">0</span>
+          </button>
+        </div>
+
+        <!-- Backup & Cleanup Utilities -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="exportTxtBtn"
+            type="button"
+            class="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white active:scale-95"
+            title="Download pipe-delimited taskHistory.txt backup"
+          >
+            Export .txt
+          </button>
+          <button
+            id="exportJsonBtn"
+            type="button"
+            class="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white active:scale-95"
+            title="Download structured JSON backup"
+          >
+            Export .json
+          </button>
+          <button
+            id="clearCompletedBtn"
+            type="button"
+            class="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-rose-400/90 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-300 active:scale-95"
+          >
+            Clear Completed
+          </button>
+        </div>
+      </div>
+
+      <p class="mb-3 text-xs text-zinc-500">
+        Tip: Tap any status badge to flip between <span class="text-emerald-400">Completed</span> and <span class="text-amber-400">Pending</span>.
+      </p>
+
+      <!-- Desktop Table View -->
+      <div class="hidden overflow-x-auto sm:block">
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="border-b border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              <th class="py-3 pr-4">Date</th>
+              <th class="py-3 pr-4">Task Description</th>
+              <th class="py-3 pr-4">Status</th>
+              <th class="py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="desktopTaskBody" class="divide-y divide-zinc-800/70 text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Card View (iPhone) -->
+      <div id="mobileTaskList" class="flex flex-col gap-2.5 sm:hidden"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 py-12 text-center">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-900 text-zinc-500">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+        </div>
+        <p id="emptyStateTitle" class="text-sm font-medium text-zinc-300">No history found.</p>
+        <p id="emptyStateSub" class="mt-1 text-xs text-zinc-500">Add your first task above to start tracking.</p>
+      </div>
+    </section>
+
+    <!-- Subtle Footer -->
+    <footer class="mt-6 text-center text-xs text-zinc-600">
+      Saved automatically in local browser storage &bull; Offline ready
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toastContainer"
+    class="pointer-events-none fixed bottom-6 left-1/2 z-50 hidden w-[92vw] max-w-md -translate-x-1/2"
+    role="status"
+    aria-live="polite"
+  >
+    <div id="toastBox" class="flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-2xl backdrop-blur-md">
+      <span id="toastDot" class="h-2.5 w-2.5 shrink-0 rounded-full"></span>
+      <span id="toastMessage"></span>
+    </div>
+  </div>
+
+  <!-- Install Guide Modal -->
+  <div
+    id="installModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="installModalTitle"
+  >
+    <div class="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl sm:p-6">
+      <div class="mb-4 flex items-start justify-between gap-4">
+        <div>
+          <h2 id="installModalTitle" class="text-lg font-bold text-white">Install TaskComplete</h2>
+          <p class="mt-0.5 text-xs text-zinc-400">Add to your home screen or desktop dock for an app-like experience.</p>
+        </div>
+        <button
+          id="closeInstallModalBtn"
+          type="button"
+          class="rounded-xl p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+          aria-label="Close install instructions"
+        >
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-sm text-zinc-300">
+        <div class="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5">
+          <h3 class="mb-1.5 flex items-center gap-2 font-semibold text-white">
+            <span>iPhone (Safari)</span>
+          </h3>
+          <ol class="list-inside list-decimal space-y-1 text-xs leading-relaxed text-zinc-400">
+            <li>Open this page in <strong class="text-zinc-200">Safari</strong>.</li>
+            <li>Tap the <strong class="text-zinc-200">Share</strong> button (square with arrow pointing up).</li>
+            <li>Scroll down and tap <strong class="text-emerald-400">Add to Home Screen</strong>.</li>
+            <li>Tap <strong class="text-zinc-200">Add</strong> in the top-right corner.</li>
+          </ol>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5">
+          <h3 class="mb-1.5 flex items-center gap-2 font-semibold text-white">
+            <span>Desktop (Chrome / Edge)</span>
+          </h3>
+          <ol class="list-inside list-decimal space-y-1 text-xs leading-relaxed text-zinc-400">
+            <li>Open this page in <strong class="text-zinc-200">Chrome</strong> or <strong class="text-zinc-200">Edge</strong>.</li>
+            <li>Click the <strong class="text-emerald-400">Install App</strong> icon in the address bar (or menu &rarr; Save &amp; Share &rarr; Install).</li>
+            <li>Launch <strong class="text-zinc-200">TaskComplete</strong> right from your Dock or Taskbar.</li>
+          </ol>
+        </div>
+      </div>
+
+      <button
+        id="gotItModalBtn"
+        type="button"
+        class="mt-5 w-full rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 active:scale-[0.98]"
+      >
+        Got it
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * TaskComplete PWA
+     * Structured state replacing flat taskHistory.txt:
+     * Each task is { id: string, date: string (MM/DD/YYYY), name: string, status: 'Completed' | 'Pending' }
+     */
+    const STORAGE_KEY = 'taskComplete_tasks_v1';
+
+    let tasks = [];
+    let selectedStatus = 'Completed';
+    let currentFilter = 'All';
+    let toastTimer = null;
+
+    // DOM Elements
+    const addTaskForm = document.getElementById('addTaskForm');
+    const taskInput = document.getElementById('taskInput');
+    const statusCompletedBtn = document.getElementById('statusCompletedBtn');
+    const statusPendingBtn = document.getElementById('statusPendingBtn');
+    const desktopTaskBody = document.getElementById('desktopTaskBody');
+    const mobileTaskList = document.getElementById('mobileTaskList');
+    const emptyState = document.getElementById('emptyState');
+    const emptyStateTitle = document.getElementById('emptyStateTitle');
+    const emptyStateSub = document.getElementById('emptyStateSub');
+
+    const statTotal = document.getElementById('statTotal');
+    const statCompleted = document.getElementById('statCompleted');
+    const statPending = document.getElementById('statPending');
+    const pillCountAll = document.getElementById('pillCountAll');
+    const pillCountPending = document.getElementById('pillCountPending');
+    const pillCountCompleted = document.getElementById('pillCountCompleted');
+
+    const filterPills = document.querySelectorAll('.filter-pill');
+    const exportTxtBtn = document.getElementById('exportTxtBtn');
+    const exportJsonBtn = document.getElementById('exportJsonBtn');
+    const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+
+    const toastContainer = document.getElementById('toastContainer');
+    const toastBox = document.getElementById('toastBox');
+    const toastDot = document.getElementById('toastDot');
+    const toastMessage = document.getElementById('toastMessage');
+
+    const installModal = document.getElementById('installModal');
+    const openInstallModalBtn = document.getElementById('openInstallModalBtn');
+    const closeInstallModalBtn = document.getElementById('closeInstallModalBtn');
+    const gotItModalBtn = document.getElementById('gotItModalBtn');
+
+    /**
+     * Formats today's date as MM/DD/YYYY (matching the C# console app format).
+     */
+    function getTodayFormatted() {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return `${mm}/${dd}/${yyyy}`;
+    }
+
+    /**
+     * Generates a simple unique ID for each task object.
+     */
+    function createId() {
+      return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    /**
+     * Load tasks from localStorage; seed starter tasks only if storage has never been initialized.
+     */
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) {
+          const today = getTodayFormatted();
+          tasks = [
+            {
+              id: createId(),
+              date: today,
+              name: 'Practice Git fork, clone, commit, and hotfix branch workflow',
+              status: 'Completed',
+            },
+            {
+              id: createId(),
+              date: today,
+              name: '2 job applications',
+              status: 'Pending',
+            },
+          ];
+          saveTasks();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        tasks = Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.error('Failed to load tasks from localStorage:', err);
+        tasks = [];
+      }
+    }
+
+    /**
+     * Persist structured tasks array to localStorage.
+     */
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch (err) {
+        console.error('Failed to save tasks to localStorage:', err);
+        showToast('Could not save to local storage.', 'amber');
+      }
+    }
+
+    /**
+     * Show a brief toast notification styled by status tone ('green' | 'amber' | 'neutral').
+     */
+    function showToast(message, tone = 'green') {
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+      }
+
+      toastMessage.textContent = message;
+      toastBox.className = 'flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-2xl backdrop-blur-md';
+
+      if (tone === 'green') {
+        toastBox.classList.add('border-emerald-500/40', 'bg-zinc-900/95', 'text-emerald-300');
+        toastDot.className = 'h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400';
+      } else if (tone === 'amber') {
+        toastBox.classList.add('border-amber-500/40', 'bg-zinc-900/95', 'text-amber-300');
+        toastDot.className = 'h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400';
+      } else {
+        toastBox.classList.add('border-zinc-700', 'bg-zinc-900/95', 'text-zinc-200');
+        toastDot.className = 'h-2.5 w-2.5 shrink-0 rounded-full bg-zinc-400';
+      }
+
+      toastContainer.classList.remove('hidden', 'toast-enter');
+      void toastContainer.offsetWidth; // trigger reflow for replayable animation
+      toastContainer.classList.add('toast-enter');
+
+      toastTimer = setTimeout(() => {
+        toastContainer.classList.add('hidden');
+      }, 2800);
+    }
+
+    /**
+     * Updates the visual state of the Completed/Pending selector buttons.
+     */
+    function setSelectedStatus(status) {
+      selectedStatus = status;
+      const isCompleted = status === 'Completed';
+
+      statusCompletedBtn.setAttribute('aria-pressed', String(isCompleted));
+      statusPendingBtn.setAttribute('aria-pressed', String(!isCompleted));
+
+      if (isCompleted) {
+        statusCompletedBtn.className = 'status-select-btn flex items-center justify-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-4 py-2.5 text-sm font-medium text-emerald-300 transition active:scale-95';
+        statusCompletedBtn.querySelector('span').className = 'h-2 w-2 rounded-full bg-emerald-400';
+
+        statusPendingBtn.className = 'status-select-btn flex items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-2.5 text-sm font-medium text-zinc-400 transition hover:border-amber-500/30 hover:text-amber-300 active:scale-95';
+        statusPendingBtn.querySelector('span').className = 'h-2 w-2 rounded-full bg-amber-400/60';
+      } else {
+        statusPendingBtn.className = 'status-select-btn flex items-center justify-center gap-2 rounded-xl border border-amber-500/50 bg-amber-500/15 px-4 py-2.5 text-sm font-medium text-amber-300 transition active:scale-95';
+        statusPendingBtn.querySelector('span').className = 'h-2 w-2 rounded-full bg-amber-400';
+
+        statusCompletedBtn.className = 'status-select-btn flex items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-2.5 text-sm font-medium text-zinc-400 transition hover:border-emerald-500/30 hover:text-emerald-300 active:scale-95';
+        statusCompletedBtn.querySelector('span').className = 'h-2 w-2 rounded-full bg-emerald-400/60';
+      }
+    }
+
+    /**
+     * Escapes HTML to safely render user-entered task descriptions.
+     */
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    /**
+     * Toggle a task between Pending and Completed (Menu Option 4).
+     */
+    function toggleTaskStatus(taskId) {
+      const task = tasks.find((t) => t.id === taskId);
+      if (!task) return;
+
+      if (task.status === 'Pending') {
+        task.status = 'Completed';
+        showToast('Dopamine Hit! Task marked as Completed.', 'green');
+      } else {
+        task.status = 'Pending';
+        showToast('Task rolled back to Pending!', 'amber');
+      }
+
+      saveTasks();
+      render();
+    }
+
+    /**
+     * Remove a single task by ID.
+     */
+    function deleteTask(taskId) {
+      tasks = tasks.filter((t) => t.id !== taskId);
+      saveTasks();
+      showToast('Task removed from history.', 'neutral');
+      render();
+    }
+
+    /**
+     * Update filter pill styles and render tasks.
+     */
+    function setFilter(filter) {
+      currentFilter = filter;
+      filterPills.forEach((pill) => {
+        const isActive = pill.dataset.filter === filter;
+        if (isActive) {
+          pill.className = 'filter-pill rounded-xl bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition';
+        } else {
+          const hoverTone =
+            pill.dataset.filter === 'Pending'
+              ? 'hover:border-amber-500/30 hover:text-amber-300'
+              : pill.dataset.filter === 'Completed'
+              ? 'hover:border-emerald-500/30 hover:text-emerald-300'
+              : 'hover:border-zinc-700 hover:text-zinc-200';
+          pill.className = `filter-pill rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-1.5 text-xs font-semibold text-zinc-400 transition ${hoverTone}`;
+        }
+      });
+      render();
+    }
+
+    /**
+     * Renders summary counts, desktop table, mobile cards, and empty state.
+     */
+    function render() {
+      const totalCount = tasks.length;
+      const completedCount = tasks.filter((t) => t.status === 'Completed').length;
+      const pendingCount = totalCount - completedCount;
+
+      statTotal.textContent = totalCount;
+      statCompleted.textContent = completedCount;
+      statPending.textContent = pendingCount;
+      pillCountAll.textContent = totalCount;
+      pillCountCompleted.textContent = completedCount;
+      pillCountPending.textContent = pendingCount;
+
+      const filteredTasks =
+        currentFilter === 'All'
+          ? tasks
+          : tasks.filter((t) => t.status === currentFilter);
+
+      desktopTaskBody.innerHTML = '';
+      mobileTaskList.innerHTML = '';
+
+      if (filteredTasks.length === 0) {
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        if (totalCount === 0) {
+          emptyStateTitle.textContent = 'No history found.';
+          emptyStateSub.textContent = 'Add your first task above to start tracking.';
+        } else {
+          emptyStateTitle.textContent = `No ${currentFilter.toLowerCase()} tasks right now.`;
+          emptyStateSub.textContent = 'Switch filters or add a new task above.';
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      filteredTasks.forEach((task) => {
+        const isCompleted = task.status === 'Completed';
+        const safeName = escapeHtml(task.name);
+        const safeDate = escapeHtml(task.date);
+
+        const badgeClasses = isCompleted
+          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+          : 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25';
+
+        const dotClasses = isCompleted ? 'bg-emerald-400' : 'bg-amber-400';
+
+        // Desktop Table Row
+        const tr = document.createElement('tr');
+        tr.className = 'group transition hover:bg-zinc-800/35';
+        tr.innerHTML = `
+          <td class="whitespace-nowrap py-3.5 pr-4 font-mono text-xs text-zinc-400">${safeDate}</td>
+          <td class="py-3.5 pr-4 text-zinc-100">${safeName}</td>
+          <td class="whitespace-nowrap py-3.5 pr-4">
+            <button
+              type="button"
+              data-toggle-id="${task.id}"
+              class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition active:scale-95 ${badgeClasses}"
+              title="Click to toggle status"
+            >
+              <span class="h-1.5 w-1.5 rounded-full ${dotClasses}"></span>
+              ${task.status}
+            </button>
+          </td>
+          <td class="whitespace-nowrap py-3.5 text-right">
+            <button
+              type="button"
+              data-delete-id="${task.id}"
+              class="rounded-lg p-1.5 text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-400 active:scale-95"
+              title="Delete task"
+              aria-label="Delete task"
+            >
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </td>
+        `;
+        desktopTaskBody.appendChild(tr);
+
+        // Mobile Card
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-zinc-800/90 bg-zinc-950/70 p-3.5 transition';
+        card.innerHTML = `
+          <div class="mb-2 flex items-start justify-between gap-3">
+            <p class="text-sm font-medium leading-snug text-zinc-100">${safeName}</p>
+            <button
+              type="button"
+              data-delete-id="${task.id}"
+              class="shrink-0 rounded-lg p-1.5 text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-400 active:scale-95"
+              aria-label="Delete task"
+            >
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs text-zinc-500">${safeDate}</span>
+            <button
+              type="button"
+              data-toggle-id="${task.id}"
+              class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition active:scale-95 ${badgeClasses}"
+            >
+              <span class="h-1.5 w-1.5 rounded-full ${dotClasses}"></span>
+              ${task.status}
+            </button>
+          </div>
+        `;
+        mobileTaskList.appendChild(card);
+      });
+    }
+
+    /**
+     * Download helper for exporting .txt or .json backups.
+     */
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Event Listeners
+    statusCompletedBtn.addEventListener('click', () => setSelectedStatus('Completed'));
+    statusPendingBtn.addEventListener('click', () => setSelectedStatus('Pending'));
+
+    addTaskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = taskInput.value.trim();
+      if (!name) return;
+
+      const newTask = {
+        id: createId(),
+        date: getTodayFormatted(),
+        name,
+        status: selectedStatus,
+      };
+
+      tasks.unshift(newTask);
+      saveTasks();
+      taskInput.value = '';
+      render();
+
+      const tone = selectedStatus === 'Completed' ? 'green' : 'amber';
+      showToast(`Task added as ${selectedStatus} and saved to history!`, tone);
+    });
+
+    // Delegated click handlers for toggle & delete buttons (both desktop & mobile)
+    document.addEventListener('click', (e) => {
+      const toggleBtn = e.target.closest('[data-toggle-id]');
+      if (toggleBtn) {
+        toggleTaskStatus(toggleBtn.dataset.toggleId);
+        return;
+      }
+
+      const deleteBtn = e.target.closest('[data-delete-id]');
+      if (deleteBtn) {
+        deleteTask(deleteBtn.dataset.deleteId);
+      }
+    });
+
+    filterPills.forEach((pill) => {
+      pill.addEventListener('click', () => setFilter(pill.dataset.filter));
+    });
+
+    exportTxtBtn.addEventListener('click', () => {
+      const lines = tasks.map((t) => `${t.date.padEnd(12)} | ${t.name.padEnd(35)} | ${t.status}`);
+      triggerDownload(lines.join('\n'), 'taskHistory.txt', 'text/plain;charset=utf-8');
+      showToast('Exported taskHistory.txt backup!', 'neutral');
+    });
+
+    exportJsonBtn.addEventListener('click', () => {
+      triggerDownload(JSON.stringify(tasks, null, 2), 'taskHistory.json', 'application/json');
+      showToast('Exported taskHistory.json backup!', 'neutral');
+    });
+
+    clearCompletedBtn.addEventListener('click', () => {
+      const completedCount = tasks.filter((t) => t.status === 'Completed').length;
+      if (completedCount === 0) {
+        showToast('No completed tasks to clear.', 'neutral');
+        return;
+      }
+      tasks = tasks.filter((t) => t.status !== 'Completed');
+      saveTasks();
+      render();
+      showToast(`Cleared ${completedCount} completed task${completedCount === 1 ? '' : 's'}.`, 'neutral');
+    });
+
+    // Modal controls
+    function openModal() {
+      installModal.classList.remove('hidden');
+      installModal.classList.add('flex');
+    }
+    function closeModal() {
+      installModal.classList.add('hidden');
+      installModal.classList.remove('flex');
+    }
+
+    openInstallModalBtn.addEventListener('click', openModal);
+    closeInstallModalBtn.addEventListener('click', closeModal);
+    gotItModalBtn.addEventListener('click', closeModal);
+    installModal.addEventListener('click', (e) => {
+      if (e.target === installModal) closeModal();
+    });
+
+    // Initialize App
+    loadTasks();
+    render();
+  </script>
+</body>
+</html>
